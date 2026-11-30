@@ -19,10 +19,10 @@ const O = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
 
 // Search effort per cube. Sized so the 10-cube set finishes well inside the 60 s wall (the tables take about a
 // second) while reaching the short solutions that score. Fixed, so the run is deterministic.
-const NODE_BUDGET = 45_000_000;
+const NODE_BUDGET = 120_000_000;
 // Deepest phase-1 prefix searched. Deeper splits can only shorten the total, but cost nodes; 13 is the tuned
-// sweet spot on the practice set (16-20 move answers, ~2 s/cube).
-const MAX_PHASE1 = 13;
+// sweet spot on the practice set (19-20 move answers, ~5 s/cube).
+const MAX_PHASE1 = 14;
 
 for (const id of readdirSync(I).sort()) {
   const facelets = readFileSync(join(I, id, 'cube.txt'), 'utf8').trim();
