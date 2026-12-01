@@ -20,18 +20,34 @@ const O = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
 // Search effort per cube. Sized so the 10-cube set finishes well inside the 60 s wall (the tables take about a
 // second) while reaching the short solutions that score. Fixed, so the run is deterministic.
 const NODE_BUDGET = 80_000_000;
-// Deepest phase-1 prefix searched. Deeper splits can only shorten the total, but cost nodes; 13 is the tuned
-// sweet spot on the practice set (19-20 move answers, ~5 s/cube).
+// Deepest phase-1 prefix searched. Deeper splits can only shorten the total, but cost nodes; 14 is the tuned
+// sweet spot on the practice set (19-20 move answers) and spends the node budget before shallower-or-deeper
+// splits would change any answer.
 const MAX_PHASE1 = 14;
 
-for (const id of readdirSync(I).sort()) {
+// Solve one cube and write its answer. Each cube is isolated: a facelet string the parser rejects, a missing
+// file, or any unexpected error costs that cube alone (it writes no answer and scores 0) instead of throwing
+// out of the loop and taking all ten cubes down with it. The search config is the tuned optimum, unchanged.
+function solveOne(id) {
   const facelets = readFileSync(join(I, id, 'cube.txt'), 'utf8').trim();
   const cube = Cube.fromFacelets(facelets);
-  if (cube === null) throw new Error(`${id}/cube.txt names no cube`);
-
+  if (cube === null) return;
   const { moves } = solveDeep(cube, { budget: NODE_BUDGET, maxPhase1: MAX_PHASE1 });
-
   const text = (moves ?? []).map(moveName).join(' ') + '\n';
   mkdirSync(join(O, id), { recursive: true });
   writeFileSync(join(O, id, 'solution.txt'), text);
+}
+
+// Top-level guard: no malformed input or stray error may escape as a non-zero exit, so the run always finishes
+// and every cube that did solve keeps its points.
+try {
+  for (const id of readdirSync(I).sort()) {
+    try {
+      solveOne(id);
+    } catch (err) {
+      process.stderr.write(`rubiks-solver: ${id} failed: ${err && err.message ? err.message : err}\n`);
+    }
+  }
+} catch (err) {
+  process.stderr.write(`rubiks-solver: run aborted: ${err && err.message ? err.message : err}\n`);
 }
